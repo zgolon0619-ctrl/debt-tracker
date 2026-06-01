@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>国龙 · 还债追踪</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c12;--surface:rgba(16,21,30,0.92);
+  --border:rgba(255,255,255,0.06);--bs:rgba(255,255,255,0.1);
+  --t1:#e6ecf3;--t2:#8896a7;--t3:#556170;
+  --blue:#5b9cf5;--teal:#3dd6c8;--purple:#a78bfa;--pink:#f472b6;--gold:#f0b743;--green:#34d399;--red:#f87171;
+  --r:16px;--rl:20px
+}
+body{
+  background:var(--bg);color:var(--t1);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;display:flex;justify-content:center;
+  padding:24px 14px 80px;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(91,156,245,0.05),transparent),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(168,139,250,0.03),transparent)
+}
+.dashboard{max-width:560px;width:100%}
+.header{text-align:center;padding:24px 14px 14px}
+.header-icon{font-size:32px;margin-bottom:6px}
+.header h1{font-size:20px;font-weight:700;letter-spacing:.02em;background:linear-gradient(135deg,#e6ecf3,#a0b4cc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.overview{display:flex;align-items:center;gap:20px;margin-bottom:16px;background:var(--surface);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--rl);padding:20px 22px}
+.ring-wrap{position:relative;width:110px;height:110px;flex-shrink:0}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-pct{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.ring-label{font-size:10px;color:var(--t3);margin-top:2px;text-transform:uppercase}
+.overview-info{flex:1;min-width:0}
+.overview-day{font-size:14px;font-weight:600;margin-bottom:10px}
+.overview-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat{text-align:center}.stat-val{font-size:15px;font-weight:700;display:block}.stat-label{font-size:10px;color:var(--t3);margin-top:2px}
+.stat-paid .stat-val{color:var(--green)}.stat-remain .stat-val{color:var(--t1)}.stat-total .stat-val{color:var(--t2)}
+.card{background:var(--surface);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;overflow:hidden;transition:border-color .25s}
+.card.open{border-color:var(--bs)}
+.card-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.card-indicator{width:3px;height:28px;border-radius:2px;flex-shrink:0}
+.card-icon{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+.card-body{flex:1;min-width:0}.card-name{font-size:13px;font-weight:600}.card-subtitle{font-size:10px;color:var(--t3)}
+.card-amount{text-align:right;flex-shrink:0}.card-amount .rem{font-size:14px;font-weight:700}.card-amount .orig{font-size:10px;color:var(--t3);text-decoration:line-through;margin-top:1px}
+.card-chevron{font-size:10px;color:var(--t3);transition:transform .25s}.card.open .card-chevron{transform:rotate(180deg)}
+.card-progress{height:3px;margin:0 16px;border-radius:2px;background:rgba(255,255,255,0.06);overflow:hidden}
+.card-progress .fill{height:100%;border-radius:2px;transition:width .5s ease}
+.card-footer{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 10px;font-size:10px;color:var(--t3)}
+.card-pct{font-weight:600;font-size:11px}
+.card-detail{display:none;padding:0 16px 14px;border-top:1px solid var(--border);margin:0 16px}
+.card.open .card-detail{display:block}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding-top:10px}
+.dl{font-size:10px;color:var(--t3);margin-bottom:1px;text-transform:uppercase}.dv{font-size:13px;font-weight:500}.dv.green{color:var(--green)}
+.detail-bar{height:5px;border-radius:3px;background:rgba(255,255,255,0.06);margin-top:12px;overflow:hidden}
+.detail-bar .fill{height:100%;border-radius:3px;transition:width .5s ease}
+.repay-section{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.repay-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(91,156,245,0.1);color:var(--blue);border:1px solid rgba(91,156,245,0.2);padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.repay-form{display:none;gap:6px;margin-top:8px;align-items:center}.repay-form.open{display:flex}
+.repay-input{flex:1;background:rgba(10,16,22,0.8);color:var(--t1);border:1px solid var(--bs);border-radius:8px;padding:8px 12px;font-size:14px;outline:none;font-family:inherit;-webkit-appearance:none}
+.repay-input:focus{border-color:var(--blue)}
+.repay-confirm{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.repay-cancel{background:rgba(255,255,255,0.05);color:var(--t3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+.repay-history{max-height:100px;overflow-y:auto;margin-top:8px;font-size:10px;color:var(--t3)}
+.repay-history .entry{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)}
+.repay-history .rh-amount{color:var(--green);font-weight:600}
+.actions{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.act-btn{background:rgba(255,255,255,0.04);color:var(--t2);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .2s}
+.act-btn.primary{background:rgba(91,156,245,0.1);color:var(--blue);border-color:rgba(91,156,245,0.2);font-weight:600}
+.no-data{display:none;text-align:center;margin-top:12px;padding:12px 16px;background:rgba(240,183,67,0.08);border:1px solid rgba(240,183,67,0.2);border-radius:12px;font-size:11px;color:var(--gold)}
+.footer{text-align:center;color:var(--t3);font-size:10px;margin-top:14px;opacity:.5}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:#1a2e1a;color:var(--green);padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;border:1px solid rgba(52,211,153,0.2);transition:transform .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:#2e1a1a;color:var(--red);border-color:rgba(248,113,113,0.2)}
+@media(max-width:400px){body{padding:12px 6px 60px}.overview{flex-direction:column;gap:14px;padding:16px}.card-header{padding:10px 12px;gap:6px}.card-detail{margin:0 6px;padding:0 10px 12px}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="dashboard">
+  <div class="header"><div class="header-icon">⛰️</div><h1>穿越负债隧道</h1></div>
+  <div class="overview">
+    <div class="ring-wrap" id="ringWrap"></div>
+    <div class="overview-info">
+      <div class="overview-day" id="overviewDay">第 1 天</div>
+      <div class="overview-stats">
+        <div class="stat stat-paid"><span class="stat-val" id="statPaid">¥1,855</span><span class="stat-label">已还</span></div>
+        <div class="stat stat-remain"><span class="stat-val" id="statRem">¥80,187</span><span class="stat-label">剩余</span></div>
+        <div class="stat stat-total"><span class="stat-val">¥82,042</span><span class="stat-label">总计</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="cards"></div>
+  <div class="no-data" id="noData">⚠️ 暂无还款记录 · 点「📥 导入备份」恢复</div>
+  <div class="actions">
+    <button class="act-btn primary" onclick="importBackup()">📥 导入备份</button>
+    <button class="act-btn" onclick="exportBackup()">📤 导出备份</button>
+    <button class="act-btn" onclick="resetAll()">🔄 重置</button>
+  </div>
+  <div class="footer">数据保存在浏览器本地存储</div>
+</div>
+<script>
+var LOANS=[
+  {id:'白条',icon:'🛒',total:6598,color:'#5b9cf5',monthly:'28号扣款 · 递减至10月清零',detail:'每月28号自动扣款，金额逐月递减，至10月全部清偿还完'},
+  {id:'花呗',icon:'💳',total:13894,color:'#3dd6c8',monthly:'8号扣款 · ⚠️7月炸弹¥1,678',detail:'每月8号自动扣款。7月有¥1,678大额到期，需提前1个月备款'},
+  {id:'交行信用卡',icon:'🏦',total:7000,color:'#a78bfa',monthly:'15号扣款 · 8月起猛攻¥1,407/月',detail:'每月15号自动扣款。8月起月还款追加至¥1,407集中强攻'},
+  {id:'招行信用卡',icon:'💎',total:12000,color:'#f472b6',monthly:'6号扣款 · 💥一次性还清',detail:'每月6号自动扣款。目标：6月一次性还清¥12,000终结此债'},
+  {id:'车抵贷',icon:'🚗',total:52000,color:'#f0b743',monthly:'10号扣款 · ¥1,855/月',detail:'平安车抵贷。每月10号自动扣¥1,855。已还6期(¥11,305)。2027.4可提前还'}
+];
+var T=82042,B=1855,S='debt_v3',START=new Date('2026-05-28');
+var E;
+function L(){try{return JSON.parse(localStorage.getItem(S))||{}}catch(e){return{}}}
+function V(o){try{localStorage.setItem(S,JSON.stringify(o));return true}catch(e){return false}}
+function R(l){var b=l.id==='车抵贷'?l.total-11305:l.total;return Math.max(0,b-(E&&E[l.id]||0))}
+function P(l){return l.total-R(l)}
+function TE(){return LOANS.reduce(function(s,l){return s+(E&&E[l.id]||0)},0)}
+function TR(){return LOANS.reduce(function(s,l){return s+R(l)},0)}
+function TP(){return B+TE()}
+function TPct(){return T?Math.round(TP()/T*1000)/10:0}
+function F(n){return'¥'+Math.round(n).toLocaleString()}
+function DD(){return Math.max(1,Math.floor((new Date()-START)/864e5)+1)}
+function BLD(){
+  var h='';
+  LOANS.forEach(function(l){
+    var r=R(l),p=P(l),ct=l.total?Math.round(p/l.total*1000)/10:0;
+    h+='<div class="card" id="card-'+l.id+'">'+
+      '<div class="card-header" onclick="TG(\''+l.id+'\')">'+
+        '<div class="card-indicator" style="background:'+l.color+'"></div>'+
+        '<div class="card-icon">'+l.icon+'</div>'+
+        '<div class="card-body"><span class="card-name">'+l.id+'</span><span class="card-subtitle">'+l.monthly+'</span></div>'+
+        '<div class="card-amount"><span class="rem" id="rem-'+l.id+'">'+F(r)+'</span><span class="orig">'+F(l.total)+'</span></div>'+
+        '<div class="card-chevron">▾</div></div>'+
+      '<div class="card-progress"><div class="fill" id="bar-'+l.id+'" style="width:'+ct+'%;background:'+l.color+'"></div></div>'+
+      '<div class="card-footer"><span>'+l.detail.substring(0,30)+'...</span><span class="card-pct" id="pct-'+l.id+'" style="color:'+l.color+'">'+ct+'%</span></div>'+
+      '<div class="card-detail">'+
+        '<div class="detail-grid">'+
+          '<div class="detail-item"><div class="dl">原始金额</div><div class="dv">'+F(l.total)+'</div></div>'+
+          '<div class="detail-item"><div class="dl">剩余金额</div><div class="dv" id="detRem-'+l.id+'">'+F(r)+'</div></div>'+
+          '<div class="detail-item"><div class="dl">已还金额</div><div class="dv green" id="detPaid-'+l.id+'">'+F(p)+'</div></div>'+
+          '<div class="detail-item"><div class="dl">月还款</div><div class="dv" style="font-size:11px">'+l.monthly+'</div></div>'+
+        '</div>'+
+        '<div class="detail-bar"><div class="fill" id="dbar-'+l.id+'" style="width:'+ct+'%;background:'+l.color+'"></div></div>'+
+        '<div class="repay-section">'+
+          '<button class="repay-btn" onclick="event.stopPropagation();OF(\''+l.id+'\')">＋ 记录还款</button>'+
+          '<div class="repay-form" id="form-'+l.id+'">'+
+            '<input class="repay-input" id="inp-'+l.id+'" type="number" placeholder="金额..." inputmode="numeric" pattern="[0-9]*" onkeydown="if(event.key===\'Enter\')CR(\''+l.id+'\')">'+
+            '<button class="repay-confirm" onclick="CR(\''+l.id+'\')">确认</button>'+
+            '<button class="repay-cancel" onclick="CC(\''+l.id+'\')">取消</button></div>'+
+          '<div class="repay-history" id="hist-'+l.id+'"></div></div></div></div>';
+  });
+  document.getElementById('cards').innerHTML=h;
+}
+function RH(){
+  var st=L();
+  LOANS.forEach(function(l){
+    var hist=st['_h'+l.id]||[],el=document.getElementById('hist-'+l.id);
+    if(!el||!hist.length)return;
+    var h='<div style="font-size:10px;color:var(--t3);margin-bottom:4px">还款记录</div>';
+    for(var i=hist.length-1,s=Math.max(0,hist.length-10);i>=s;i--)
+      h+='<div class="entry"><span>'+hist[i].d+'</span><span class="rh-amount">+'+F(hist[i].a)+'</span></div>';
+    el.innerHTML=h;
+  });
+}
+function RD(){
+  LOANS.forEach(function(l){
+    var r=R(l),p=P(l),ct=l.total?Math.round(p/l.total*1000)/10:0;
+    var u=function(i,v){var e=document.getElementById(i);if(e)e.textContent=v;};
+    var w=function(i,v){var e=document.getElementById(i);if(e)e.style.width=v+'%';};
+    u('rem-'+l.id,F(r));u('pct-'+l.id,ct+'%');u('detRem-'+l.id,F(r));u('detPaid-'+l.id,F(p));
+    w('bar-'+l.id,ct);w('dbar-'+l.id,ct);
+  });
+  UR();document.getElementById('overviewDay').textContent='第 '+DD()+' 天';
+  document.getElementById('statPaid').textContent=F(TP());document.getElementById('statRem').textContent=F(TR());
+}
+function UR(){
+  var p=TPct(),r=48,c=2*Math.PI*r,o=c*(1-p/100);
+  var cl=p>=100?'#34d399':p>=30?'#f0b743':'#5b9cf5';
+  document.getElementById('ringWrap').innerHTML=
+    '<svg width="110" height="110" viewBox="0 0 110 110">'+
+    '<circle cx="55" cy="55" r="'+r+'" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="7"/>'+
+    '<circle cx="55" cy="55" r="'+r+'" fill="none" stroke="'+cl+'" stroke-width="7" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+o.toFixed(1)+'" stroke-linecap="round"/>'+
+    '</svg><div class="ring-center"><div class="ring-pct" style="color:'+cl+'">'+p+'%</div><div class="ring-label">总进度</div></div>';
+}
+function TG(id){document.getElementById('card-'+id).classList.toggle('open')}
+function OF(id){var c=document.getElementById('card-'+id);c.classList.add('open');document.getElementById('form-'+id).classList.add('open');setTimeout(function(){var i=document.getElementById('inp-'+id);if(i){i.focus();i.value=''}},150)}
+function CC(id){document.getElementById('form-'+id).classList.remove('open')}
+function CR(id){
+  var inp=document.getElementById('inp-'+id),amt=parseInt(inp.value);
+  if(!amt||amt<=0){TST('请输入有效金额','error');return}
+  var loan=LOANS.find(function(l){return l.id===id});
+  if(amt>R(loan)){TST('不能超过剩余 '+F(R(loan)),'error');return}
+  if(!E)E={};
+  E[id]=(E[id]||0)+amt;
+  var st=L(),hk='_h'+id;
+  st[hk]=st[hk]||[];st[hk].push({d:new Date().toISOString().slice(0,10),a:amt});st[id]=E[id];
+  if(!V(st)){TST('保存失败','error');return}
+  RD();RH();
+  var p=P(loan),ct=loan.total?Math.round(p/loan.total*1000)/10:0;
+  TST('✅ '+id+' 已还 '+F(amt)+' | '+ct+'%'+(ct>=100?' 🎉 清零！':''));
+  CC(id);document.getElementById('noData').style.display='none';
+  setTimeout(EXP,800);
+}
+function EXP(){
+  var st=L(),has=false;LOANS.forEach(function(l){if(st[l.id]||(st['_h'+l.id]||[]).length)has=true});
+  if(!has)return;
+  st._t=new Date().toISOString();
+  var b=new Blob([JSON.stringify(st,null,2)],{type:'application/json'});
+  var u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download='还债数据_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
+}
+function IMP(){
+  var inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(ev){
+      try{
+        var d=JSON.parse(ev.target.result),ex=L(),im=0;
+        LOANS.forEach(function(l){
+          if(d[l.id]){ex[l.id]=Math.max(ex[l.id]||0,d[l.id]||0);if(d[l.id]>0)im++}
+        });
+        for(var k in d){if(k.indexOf('_h')===0){ex[k]=ex[k]||[];d[k].forEach(function(e){if(!ex[k].some(function(x){return x.d===e.d&&x.a===e.a}))ex[k].push(e)})}}
+        if(!V(ex)){TST('导入失败','error');return}
+        E=ex;RD();RH();document.getElementById('noData').style.display='none';TST('✅ 已导入 '+im+' 笔债务');
+      }catch(err){TST('文件格式错误','error')}
+    };r.readAsText(f);
+  };inp.click();
+}
+function RST(){
+  if(!confirm('确定清空所有还款记录吗？\n建议先点「📤 导出备份」保存数据。'))return;
+  localStorage.removeItem(S);E={};RD();LOANS.forEach(function(l){var e=document.getElementById('hist-'+l.id);if(e)e.innerHTML=''});
+  document.getElementById('noData').style.display='block';TST('🔄 已重置');
+}
+function TST(m,t){
+  var e=document.getElementById('toast');e.textContent=m;e.className='toast show'+(t==='error'?' error':'');
+  clearTimeout(e._x);e._x=setTimeout(function(){e.classList.remove('show')},2500);
+}
+(function(){
+  E=L();BLD();RD();RH();UR();
+  var st=L(),has=false;LOANS.forEach(function(l){if(st[l.id]||(st['_h'+l.id]||[]).length)has=true});
+  if(!has)document.getElementById('noData').style.display='block';
+})();
+</script>
+</body>
+</html>
